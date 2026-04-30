@@ -1,0 +1,11 @@
+node_modules
+npm-debug.log
+build
+.git
+.gitignore
+.dockerignore
+.env
+.env.local
+.eslintcache
+coverage
+*.md

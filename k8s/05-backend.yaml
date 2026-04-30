@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: expensetracker-backend
+  namespace: expensetracker
+  labels:
+    app: expensetracker-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: expensetracker-backend
+  template:
+    metadata:
+      labels:
+        app: expensetracker-backend
+    spec:
+      containers:
+      - name: backend
+        image: expensetracker-backend:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+        env:
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: expensetracker-secrets
+              key: SECRET_KEY
+        - name: DEBUG
+          valueFrom:
+            configMapKeyRef:
+              name: expensetracker-config
+              key: DEBUG
+        - name: ALLOWED_HOSTS
+          valueFrom:
+            configMapKeyRef:
+              name: expensetracker-config
+              key: ALLOWED_HOSTS
+        - name: FRONTEND_URL
+          valueFrom:
+            configMapKeyRef:
+              name: expensetracker-config
+              key: FRONTEND_URL
+        - name: CORS_ALLOWED_ORIGINS
+          valueFrom:
+            configMapKeyRef:
+              name: expensetracker-config
+              key: CORS_ALLOWED_ORIGINS
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: expensetracker-config
+              key: DB_NAME
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: expensetracker-secrets
+              key: DB_USER
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: expensetracker-secrets
+              key: DB_PASSWORD
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: expensetracker-config
+              key: DB_HOST
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: expensetracker-config
+              key: DB_PORT
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /api/token/
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/token/
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: expensetracker-backend
+  namespace: expensetracker
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8000
+    targetPort: 8000
+  selector:
+    app: expensetracker-backend
